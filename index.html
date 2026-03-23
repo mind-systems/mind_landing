@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Snake Landing</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0f172a;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 12px;
+    overflow: hidden;
+    user-select: none;
+  }
+  h1 {
+    margin-bottom: 20px;
+    font-size: 24px;
+    letter-spacing: 2px;
+  }
+  canvas {
+    background: #111827;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    touch-action: none;
+    display: block;
+  }
+  .score {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 14px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .btn-restart {
+    background: #22c55e;
+    color: #000;
+  }
+  .btn-scores {
+    background: #1e293b;
+    color: #94a3b8;
+    border: 1px solid #334155;
+  }
+
+  /* D-pad */
+  .dpad {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+    gap: 4px;
+  }
+  .dpad button {
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .dpad button:active { background: #334155; }
+  .dpad .empty { background: transparent; pointer-events: none; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal {
+    background: #1e293b;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.5);
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #334155;
+    font-size: 16px;
+    font-weight: bold;
+  }
+  .modal-header button {
+    background: none;
+    border: none;
+    color: #64748b;
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .modal-header button:hover { color: #fff; }
+  .scores-list {
+    overflow-y: auto;
+    padding: 12px 0;
+    flex: 1;
+  }
+  .scores-empty {
+    text-align: center;
+    padding: 32px;
+    color: #64748b;
+    font-size: 14px;
+  }
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 20px;
+    font-size: 14px;
+    color: #94a3b8;
+  }
+  .score-row.mine {
+    color: #4ade80;
+  }
+  .score-row .rank {
+    width: 24px;
+    text-align: right;
+    flex-shrink: 0;
+    font-size: 12px;
+    opacity: 0.5;
+  }
+  .score-row .name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .score-row .pts {
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-row .when {
+    font-size: 11px;
+    opacity: 0.45;
+    flex-shrink: 0;
+  }
+
+  /* Name prompt overlay */
+  .name-prompt-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 24px;
+  }
+  .name-prompt-backdrop.hidden { display: none; }
+  .name-prompt {
+    background: #1e293b;
+    border-radius: 14px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+  }
+  .name-prompt h2 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .name-prompt p {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .name-prompt input {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 16px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    outline: none;
+  }
+  .name-prompt input:focus { border-color: #22c55e; }
+  .name-prompt button {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #22c55e;
+    color: #000;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h1>UNDER CONSTRUCTION</h1>
+<div class="bottom-row">
+  <button class="btn btn-restart" onclick="restartGame()">Restart</button>
+  <button class="btn btn-scores" onclick="showScores()">Scores</button>
+</div>
+<canvas id="game"></canvas>
+<div class="score">Score: <span id="score">0</span></div>
+<div class="dpad">
+  <div class="empty"></div>
+  <button onpointerdown="setDir(0,-1)">▲</button>
+  <div class="empty"></div>
+  <button onpointerdown="setDir(-1,0)">◀</button>
+  <div class="empty"></div>
+  <button onpointerdown="setDir(1,0)">▶</button>
+  <div class="empty"></div>
+  <button onpointerdown="setDir(0,1)">▼</button>
+  <div class="empty"></div>
+</div>
+
+<!-- Scores modal -->
+<div id="scores-backdrop" class="modal-backdrop hidden" onclick="handleBackdropClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span>All Sessions</span>
+      <button onclick="closeScores()">✕</button>
+    </div>
+    <div class="scores-list" id="scores-list"></div>
+  </div>
+</div>
+
+<!-- Name prompt -->
+<div id="name-backdrop" class="name-prompt-backdrop hidden">
+  <div class="name-prompt">
+    <h2>Welcome!</h2>
+    <p>Enter your name to track your scores</p>
+    <input id="name-input" type="text" maxlength="24" placeholder="Your name" />
+    <button onclick="saveName()">Play</button>
+  </div>
+</div>
+
+<script>
+// ── Player identity ──────────────────────────────────────────────────────────
+let playerName = localStorage.getItem('snake_player_name');
+
+function saveName() {
+  const val = document.getElementById('name-input').value.trim();
+  playerName = val || 'Anonymous';
+  localStorage.setItem('snake_player_name', playerName);
+  document.getElementById('name-backdrop').classList.add('hidden');
+  init();
+}
+
+if (!playerName) {
+  document.getElementById('name-backdrop').classList.remove('hidden');
+  const inp = document.getElementById('name-input');
+  inp.focus();
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); });
+}
+
+// ── Score storage ─────────────────────────────────────────────────────────────
+function getScores() {
+  try { return JSON.parse(localStorage.getItem('snake_scores') || '[]'); }
+  catch { return []; }
+}
+
+function saveScore(pts) {
+  const scores = getScores();
+  scores.push({ name: playerName, score: pts, date: new Date().toISOString() });
+  localStorage.setItem('snake_scores', JSON.stringify(scores));
+}
+
+// ── Scores modal ──────────────────────────────────────────────────────────────
+function showScores() {
+  const scores = getScores();
+  const list = document.getElementById('scores-list');
+
+  if (scores.length === 0) {
+    list.innerHTML = '<div class="scores-empty">No sessions yet. Play to set a record!</div>';
+  } else {
+    const sorted = [...scores].sort((a, b) => b.score - a.score);
+    list.innerHTML = sorted.map((s, i) => {
+      const mine = s.name === playerName;
+      const when = formatDate(s.date);
+      return `<div class="score-row${mine ? ' mine' : ''}">
+        <span class="rank">${i + 1}</span>
+        <span class="name">${escHtml(s.name)}</span>
+        <span class="pts">${s.score}</span>
+        <span class="when">${when}</span>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('scores-backdrop').classList.remove('hidden');
+}
+
+function closeScores() {
+  document.getElementById('scores-backdrop').classList.add('hidden');
+}
+
+function handleBackdropClick(e) {
+  if (e.target === document.getElementById('scores-backdrop')) closeScores();
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Game ──────────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+
+const gridSize = 20;
+let tileCount;
+let snake, velocity, food, score, gameLoop, gameOver, won, dirQueue;
+
+function resizeCanvas() {
+  const size = Math.min(window.innerWidth * 0.92, window.innerHeight * 0.52);
+  canvas.width  = Math.floor(size / gridSize) * gridSize;
+  canvas.height = canvas.width;
+  tileCount = canvas.width / gridSize;
+}
+
+function init() {
+  resizeCanvas();
+  const mid = Math.floor(tileCount / 2);
+  snake = [
+    { x: mid + 1, y: mid },
+    { x: mid,     y: mid },
+    { x: mid - 1, y: mid },
+  ];
+  velocity = { x: 0, y: 0 };
+  dirQueue  = [];
+  gameOver  = false;
+  won       = false;
+  food      = randomFood();
+  score     = 0;
+  scoreEl.textContent = score;
+  if (gameLoop) clearInterval(gameLoop);
+  gameLoop = setInterval(update, 120);
+  draw();
+}
+
+function randomFood() {
+  let pos;
+  do {
+    pos = {
+      x: Math.floor(Math.random() * tileCount),
+      y: Math.floor(Math.random() * tileCount)
+    };
+  } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+  return pos;
+}
+
+function update() {
+  if (gameOver || won) return;
+  if (dirQueue.length > 0) velocity = dirQueue.shift();
+  if (velocity.x === 0 && velocity.y === 0) return;
+
+  const head = {
+    x: snake[0].x + velocity.x,
+    y: snake[0].y + velocity.y
+  };
+
+  // Collision
+  if (
+    head.x < 0 || head.y < 0 ||
+    head.x >= tileCount || head.y >= tileCount ||
+    snake.some(s => s.x === head.x && s.y === head.y)
+  ) {
+    gameOver = true;
+    clearInterval(gameLoop);
+    saveScore(score);
+    draw();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score++;
+    scoreEl.textContent = score;
+    if (snake.length === tileCount * tileCount) {
+      won = true;
+      clearInterval(gameLoop);
+      saveScore(score);
+      draw();
+      return;
+    }
+    food = randomFood();
+  } else {
+    snake.pop();
+  }
+
+  draw();
+}
+
+function draw() {
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Food
+  if (!won) {
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+  }
+
+  // Snake
+  snake.forEach((seg, i) => {
+    if (gameOver) {
+      ctx.fillStyle = i === 0 ? '#f87171' : '#dc2626';
+    } else {
+      ctx.fillStyle = i === 0 ? '#4ade80' : '#22c55e';
+    }
+    ctx.fillRect(seg.x * gridSize, seg.y * gridSize, gridSize - 2, gridSize - 2);
+  });
+
+  const fs = Math.floor(canvas.width / 8);
+
+  if (won) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = `bold ${fs}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('YOU WIN!', canvas.width / 2, canvas.height / 2);
+  }
+}
+
+function setDir(x, y) {
+  const last = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : velocity;
+  if (x ===  1 && last.x === -1) return;
+  if (x === -1 && last.x ===  1) return;
+  if (y ===  1 && last.y === -1) return;
+  if (y === -1 && last.y ===  1) return;
+  if (dirQueue.length < 2) dirQueue.push({ x, y });
+}
+
+function restartGame() { if (playerName) init(); }
+
+// ── Keyboard ──────────────────────────────────────────────────────────────────
+window.addEventListener('keydown', e => {
+  switch (e.key) {
+    case 'ArrowUp':    e.preventDefault(); setDir(0, -1); break;
+    case 'ArrowDown':  e.preventDefault(); setDir(0,  1); break;
+    case 'ArrowLeft':  e.preventDefault(); setDir(-1, 0); break;
+    case 'ArrowRight': e.preventDefault(); setDir( 1, 0); break;
+  }
+});
+
+// ── Swipe (whole document) ────────────────────────────────────────────────────
+let touchStartX = 0, touchStartY = 0;
+
+document.addEventListener('touchstart', e => {
+  if (e.target.closest('.modal-backdrop, .name-prompt-backdrop, button')) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+
+document.addEventListener('touchend', e => {
+  if (e.target.closest('.modal-backdrop, .name-prompt-backdrop, button')) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    setDir(dx > 0 ? 1 : -1, 0);
+  } else {
+    setDir(0, dy > 0 ? 1 : -1);
+  }
+}, { passive: true });
+
+// ── Resize ────────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+if (playerName) init();
+</script>
+</body>
+</html>
