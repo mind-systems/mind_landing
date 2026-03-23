@@ -31,3 +31,10 @@ No fallback UI, no `setTimeout` — landing page is fallback when app is not ins
 
 Nginx must serve `index.html` for every path so deep links like `/reset?token=abc` reach redirect logic rather than returning 404.
 
+One `index.html` is deployed everywhere — no env files, no separate builds. It reads its own hostname at runtime and decides:
+
+- served from `dev.mind-awake.life` → redirects to `mind-dev://`
+- served from `mind-awake.life` → redirects to `mind://`
+
+Two instances are not needed. One file, two domains — each domain identifies itself.
+
