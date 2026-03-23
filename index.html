@@ -270,6 +270,12 @@
 </div>
 
 <script>
+(function () {
+  const scheme = location.hostname.startsWith('dev.') ? 'mind-dev' : 'mind';
+  const target = scheme + ':/' + location.pathname + location.search;
+  window.location.href = target;
+})();
+
 // ── Player identity ──────────────────────────────────────────────────────────
 let playerName = localStorage.getItem('snake_player_name');
 
