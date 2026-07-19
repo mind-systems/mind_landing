@@ -1,7 +1,3 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## Project Overview
 
 This is a placeholder landing page ("under construction") for the Mind project. While the real site is being built, users are entertained with a playable Snake game.
